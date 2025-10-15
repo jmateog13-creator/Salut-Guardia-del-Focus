@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guardià del Focus: El Repte Musical</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        /* Estils generals */
+        body {
+            margin: 0;
+            background-color: #1a1a2e;
+            color: #e0e0e0;
+            font-family: 'Press Start 2P', cursive;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            text-align: center;
+            overflow: hidden;
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            background: #16213e;
+            border-radius: 20px;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.4);
+            border: 3px solid #0f3460;
+            position: relative;
+        }
+
+        canvas {
+            background-color: #000;
+            border-radius: 15px;
+            cursor: none; /* Amaguem el cursor dins del joc */
+            border: 2px solid #e94560;
+        }
+
+        #tipEl {
+            position: absolute;
+            top: 75px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(255, 221, 0, 0.9);
+            color: #1a1a2e;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 0.7rem;
+            z-index: 100;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            pointer-events: none;
+        }
+
+        /* UI Superior */
+        .top-ui {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 10px;
+            margin-bottom: 15px;
+        }
+
+        h1 {
+            font-size: 1.2rem;
+            color: #e94560;
+            text-shadow: 0 0 10px #e94560;
+            margin: 0;
+        }
+
+        #scoreEl {
+            font-size: 1.5rem;
+            color: #53dd6c;
+        }
+        
+        /* Estils del Modal General */
+        .modal {
+            position: fixed;
+            background: rgba(26, 26, 46, 0.95);
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            color: white;
+            padding: 20px;
+            box-sizing: border-box;
+            z-index: 100;
+        }
+        
+        /* Modal d'inici/final */
+        #modalEl h2 { font-size: 2rem; color: #e94560; text-shadow: 0 0 10px #e94560; }
+        #modalEl h1 { font-size: 3rem; color: #53dd6c; margin: 10px 0; }
+        
+        #instructionsContainer {
+            font-size: 0.75rem;
+            max-width: 600px;
+            line-height: 1.5;
+            margin: 10px 0;
+            text-align: left;
+        }
+        
+        #instructionsContainer h3 {
+            color: #53dd6c;
+            font-size: 0.9rem;
+            margin-top: 15px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        #enemyList {
+            list-style: none;
+            padding: 0;
+        }
+        #enemyList li {
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+        }
+        #enemyList span {
+            font-size: 1.5rem;
+            margin-right: 15px;
+            display: inline-block;
+            width: 40px; /* Reduït per més enemics */
+            text-align: center;
+        }
+        #enemyList p {
+            margin: 0;
+        }
+
+
+        #modalEl button {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1rem;
+            padding: 15px 30px;
+            margin-top: 15px;
+            border-radius: 10px;
+            border: 3px solid #53dd6c;
+            background: transparent;
+            color: #53dd6c;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        #modalEl button:hover { background: #53dd6c; color: #1a1a2e; box-shadow: 0 0 20px #53dd6c; }
+
+        /* Modal per al Quiz */
+        #quizModal { display: none; }
+        #questionText { font-size: 1rem; margin-bottom: 30px; max-width: 600px; line-height: 1.6; }
+        #answersContainer button {
+            display: block;
+            width: 80%;
+            max-width: 500px;
+            margin: 10px auto;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.8rem;
+            padding: 15px;
+            border: 2px solid #0f3460;
+            background: #16213e;
+            color: #e0e0e0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        #answersContainer button:hover { background: #e94560; border-color: #e94560; }
+
+        /* Modal per a Boons/Curses */
+        #boonModal { display: none; }
+        #boonModal h2, #curseModal h2 { font-size: 2rem; margin-bottom: 20px; }
+        #boonModal h2 { color: #53dd6c; }
+        #boonContainer button {
+            display: block;
+            width: 80%;
+            max-width: 400px;
+            margin: 10px auto;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.8rem;
+            padding: 20px;
+            border: 2px solid #53dd6c;
+            background: #1a1a2e;
+            color: #53dd6c;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+         #boonContainer button:hover { background: #53dd6c; color: #1a1a2e; }
+        
+        #curseModal { display: none; }
+        #curseModal h2 { color: #e94560; }
+        #curseText { font-size: 1.2rem; background: #e94560; color: #1a1a2e; padding: 20px; border-radius: 10px; }
+
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <div class="top-ui">
+            <h1>Guardià del Focus</h1>
+            <div>Punts: <span id="scoreEl">0</span></div>
+        </div>
+        
+        <canvas id="gameCanvas"></canvas>
+        <div id="tipEl"></div>
+    </div>
+    
+    <!-- Modals -->
+    <div id="modalEl" class="modal">
+        <h2 id="modalTitle">Protegeix el teu Focus!</h2>
+        <div id="instructionsContainer">
+            <p>Mou el ratolí per guiar el teu personatge. L'atac és automàtic!</p>
+            <p>Cada 1000 punts, respon una pregunta per guanyar premis... o càstigs!</p>
+
+            <h3>Enemics del Benestar:</h3>
+            <ul id="enemyList">
+                <li><span>🍔📱</span><p><b>Hàbits Negatius:</b> Comuns i constants. Fàcils de vèncer sols, perillosos en grup.</p></li>
+                <li><span>🚗</span><p><b>Trànsit Sorollós:</b> Ràpid i imprevisible. Representa la contaminació acústica.</p></li>
+                <li><span>🐌</span><p><b>Procrastinació:</b> Molt lent però extremadament resistent. Un obstacle persistent.</p></li>
+                <li><span>🗣️</span><p><b>Discussions:</b> Es mou de forma erràtica. Simbolitza l'estrès social.</p></li>
+                <li><span>❓</span><p><b>Incertesa:</b> En colpejar-lo, es divideix en dubtes més petits (❔).</p></li>
+                <li><span>⏰</span><p><b>Falta de Temps:</b> Apareix en eixams molt ràpids. Representa la pressió.</p></li>
+                <li><span>🚧</span><p><b>Obres Sorolloses:</b> Un enemic gegant i molt dur. Un autèntic obstacle per la teva pau.</p></li>
+            </ul>
+        </div>
+        <h1 id="modalScoreEl">0</h1>
+        <button id="buttonEl">Comencar Joc</button>
+        <p id="modalFeedback"></p>
+    </div>
+
+    <div id="quizModal" class="modal">
+        <h2 id="questionText">Pregunta...</h2>
+        <div id="answersContainer">
+            <button class="answer-btn"></button>
+            <button class="answer-btn"></button>
+            <button class="answer-btn"></button>
+        </div>
+    </div>
+    
+    <div id="boonModal" class="modal">
+        <h2>Resposta Correcta! Tria un Potenciador:</h2>
+        <div id="boonContainer">
+             <!-- Aquests botons es generaran dinàmicament -->
+        </div>
+    </div>
+
+    <div id="curseModal" class="modal">
+        <h2>Resposta Incorrecta! Has rebut una Maledicció:</h2>
+        <p id="curseText">Maledicció...</p>
+    </div>
+
+
+    <script>
+        // --- CONFIGURACIÓ INICIAL ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = 800;
+        canvas.height = 600;
+
+        // Elements UI
+        const scoreEl = document.getElementById('scoreEl');
+        const tipEl = document.getElementById('tipEl');
+        const modalEl = document.getElementById('modalEl');
+        const modalScoreEl = document.getElementById('modalScoreEl');
+        const modalTitle = document.getElementById('modalTitle');
+        const buttonEl = document.getElementById('buttonEl');
+        const quizModal = document.getElementById('quizModal');
+        const questionText = document.getElementById('questionText');
+        const answersContainer = document.getElementById('answersContainer');
+        const boonModal = document.getElementById('boonModal');
+        const boonContainer = document.getElementById('boonContainer');
+        const curseModal = document.getElementById('curseModal');
+        const curseText = document.getElementById('curseText');
+
+        // --- CLASSES DELS OBJECTES ---
+        class Player {
+            constructor(x, y, radius, color) {
+                this.x = x; this.y = y; this.baseRadius = radius; this.radius = radius; this.color = color;
+                this.shield = false; this.speed = 3;
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2, false);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                if (this.shield) {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.radius + 5, 0, Math.PI * 2, false);
+                    ctx.strokeStyle = '#53dd6c';
+                    ctx.lineWidth = 4;
+                    ctx.shadowColor = '#53dd6c';
+                    ctx.shadowBlur = 15;
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+            update() {
+                const angle = Math.atan2(mouse.y - this.y, mouse.x - this.x);
+                const distance = Math.hypot(mouse.x - this.x, mouse.y - this.y);
+                if (distance > this.speed) {
+                    this.x += Math.cos(angle) * this.speed;
+                    this.y += Math.sin(angle) * this.speed;
+                }
+                this.draw();
+            }
+        }
+        class Projectile { 
+            constructor(x, y, radius, color, velocity) { this.x = x; this.y = y; this.radius = radius; this.color = color; this.velocity = velocity; this.piercing = 1;}
+            draw() { ctx.beginPath(); ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2, false); ctx.fillStyle = this.color; ctx.fill(); }
+            update() { this.draw(); this.x += this.velocity.x; this.y += this.velocity.y; }
+        }
+        class Enemy { 
+            constructor(x, y, radius, color, velocity, emoji, health, type = 'normal') {
+                this.x = x; this.y = y; this.radius = radius; this.color = color; this.velocity = velocity; this.emoji = emoji;
+                this.health = health || 1;
+                this.maxHealth = health || 1;
+                this.type = type;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = 0.6 + 0.4 * (this.health / this.maxHealth);
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2); 
+                ctx.fillStyle = this.color; 
+                ctx.fill();
+                ctx.restore();
+
+                ctx.font = `${this.radius * 1.5}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(this.emoji, this.x, this.y);
+            }
+            update() { 
+                this.draw(); 
+                this.x += this.velocity.x; 
+                this.y += this.velocity.y; 
+                if (this.type === 'erratic') {
+                    this.velocity.x += (Math.random() - 0.5) * 0.3;
+                    this.velocity.y += (Math.random() - 0.5) * 0.3;
+                }
+            }
+        }
+        const friction = 0.99;
+        class Particle { 
+            constructor(x, y, radius, color, velocity) { this.x = x; this.y = y; this.radius = radius; this.color = color; this.velocity = velocity; this.alpha = 1; }
+            draw() { ctx.save(); ctx.globalAlpha = this.alpha; ctx.beginPath(); ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2); ctx.fillStyle = this.color; ctx.fill(); ctx.restore(); }
+            update() { this.draw(); this.velocity.x *= friction; this.velocity.y *= friction; this.x += this.velocity.x; this.y += this.velocity.y; this.alpha -= 0.01; }
+        }
+        class Orbital {
+            constructor(radius, speed, color) { this.radius = radius; this.speed = speed; this.color = color; this.angle = 0; }
+            draw() {
+                const x = player.x + Math.cos(this.angle) * 60;
+                const y = player.y + Math.sin(this.angle) * 60;
+                ctx.beginPath(); ctx.arc(x, y, this.radius, 0, Math.PI * 2); ctx.fillStyle = this.color; ctx.fill();
+            }
+            update() { this.angle += this.speed; this.draw(); }
+        }
+        
+        // --- DADES DE PREMIS I CÀSTIGS ---
+        const allBoons = [
+            { id: 'shield', name: 'Escut Temporal (10s)', effect: () => { player.shield = true; setTimeout(() => { player.shield = false; }, 10000); }},
+            { id: 'fastShot', name: 'Tret Ràpid (15s)', effect: () => { shootCooldown = 150; setTimeout(() => { shootCooldown = 500; }, 15000); }},
+            { id: 'bomb', name: 'Bomba Netejadora', effect: () => { enemies.forEach(e => createExplosion(e)); enemies = []; }},
+            { id: 'speedUp', name: 'Més Velocitat (15s)', effect: () => { player.speed *= 1.5; setTimeout(() => { player.speed /= 1.5; }, 15000); }},
+            { id: 'scoreBonus', name: 'Punts Extra!', effect: () => { score += 500; scoreEl.innerHTML = score; }},
+            { id: 'freeze', name: 'Congela Pantalla (5s)', effect: () => { enemies.forEach(e => { e.velocity.x /= 4; e.velocity.y /= 4; }); setTimeout(() => { enemies.forEach(e => { e.velocity.x *= 4; e.velocity.y *= 4; }); }, 5000); }},
+            { id: 'orbital', name: 'Orbe Protector (20s)', effect: () => { orbitals.push(new Orbital(8, 0.05, '#53dd6c')); setTimeout(() => { orbitals.shift(); }, 20000); }},
+            { id: 'bigShots', name: 'Projectils Gegants (15s)', effect: () => { bigShots = true; setTimeout(() => { bigShots = false; }, 15000); }},
+            { id: 'piercingShots', name: 'Tret Perforant (15s)', effect: () => { piercingShots = true; setTimeout(() => { piercingShots = false; }, 15000); }},
+            { id: 'multiShot', name: 'Tret Triple (20s)', effect: () => { multiShot = true; setTimeout(() => { multiShot = false; }, 20000); }},
+        ];
+        const allCurses = [
+            { name: "Moviment Lent (10s)", effect: () => { player.speed /= 2; setTimeout(() => { player.speed *= 2; }, 10000); }},
+            { name: "Focus Petit (15s)", effect: () => { gsap.to(player, { radius: player.baseRadius / 2, duration: 0.5 }); setTimeout(() => { gsap.to(player, { radius: player.baseRadius, duration: 0.5 }); }, 15000); }},
+            { name: "Enemics Accelerats (10s)", effect: () => { enemies.forEach(e => { e.velocity.x *= 1.5; e.velocity.y *= 1.5; }); }},
+            { name: "Tret Lent (10s)", effect: () => { shootCooldown = 1000; setTimeout(() => { shootCooldown = 500; }, 10000); }},
+            { name: "Tret Bloquejat (5s)", effect: () => { canShoot = false; setTimeout(() => { canShoot = true; }, 5000); }},
+            { name: "Visió Reduïda (15s)", effect: () => { fogOfWar = true; setTimeout(() => { fogOfWar = false; }, 15000); }},
+            { name: "Onada d'Elit!", effect: () => { for (let i = 0; i < 3; i++) spawnSpecificEnemy({ emoji: '🚧', color: '#c0392b', health: 8, speedMultiplier: 0.4, type: 'normal' }); }},
+            { name: "Pèrdua de Punts", effect: () => { score = Math.max(0, score - 500); scoreEl.innerHTML = score; }},
+            { name: "Confusió (10s)", effect: () => { player.speed /= 2; mouse.inverted = true; setTimeout(() => { player.speed *= 2; mouse.inverted = false; }, 10000); }},
+            { name: "Enemics Curats", effect: () => { enemies.forEach(e => e.health = e.maxHealth); }},
+        ];
+
+        // --- DADES DEL QUIZ ---
+        const questions = [
+            { question: "Quina d'aquestes és una facultat curativa de la musicoteràpia?", answers: [{text: "Disminuir l'ansietat", correct: true}, {text: "Augmentar la gana", correct: false}, {text: "Provocar insomni", correct: false}] },
+            { question: "Com s'anomena la sensibilitat extrema als sons quotidians?", answers: [{text: "Hiperacúsia", correct: true}, {text: "Tinnitus", correct: false}, {text: "Pèrdua Conductiva", correct: false}] },
+            { question: "Què passa en la Pèrdua Sensorineural?", answers: [{text: "Es danyen les cèl·lules de l'oïda interna", correct: true}, {text: "El so no arriba bé a l'oïda", correct: false}, {text: "Se sent un brunzit constant", correct: false}] },
+            { question: "Quina acció personal pots fer per reduir la contaminació acústica?", answers: [{text: "Reduir el volum de la TV", correct: true}, {text: "Tocar el clàxon sovint", correct: false}, {text: "Posar rentadores per la nit", correct: false}] },
+            { question: "Quina mesura poden prendre les institucions per reduir el soroll a les ciutats?", answers: [{text: "Planificació urbana amb zones verdes", correct: true}, {text: "Construir més autopistes", correct: false}, {text: "Permetre obres les 24h", correct: false}] },
+            { question: "Sentir un xiulet o brunzit constant que no ve de fora s'anomena...", answers: [{text: "Tinnitus (o Acúfens)", correct: true}, {text: "Hiperacúsia", correct: false}, {text: "Pèrdua de llenguatge", correct: false}] },
+            { question: "Segons els beneficis de la música, com ajuda al llenguatge?", answers: [{text: "Ajuda a entendre millor els sons i els ritmes de la parla", correct: true}, {text: "Permet parlar idiomes nous sense estudiar", correct: false}, {text: "Fa que parlis més ràpid", correct: false}] },
+            { question: "Com estimula la creativitat la música?", answers: [{text: "Estimula la imaginació i la capacitat de crear", correct: true}, {text: "Et converteix en un pintor famós", correct: false}, {text: "Et fa més bo en matemàtiques", correct: false}] },
+            { question: "Què defineix la Pèrdua Conductiva?", answers: [{text: "El so no arriba correctament a l'oïda interna", correct: true}, {text: "És el mateix que la sordesa total", correct: false}, {text: "Només afecta una orella", correct: false}] },
+            { question: "Com pot la música 'alleujar el dolor'?", answers: [{text: "Pot ajudar a desviar l'atenció i sentir menys una molèstia", correct: true}, {text: "Cura les ferides físiques", correct: false}, {text: "És un analgèsic com una pastilla", correct: false}] },
+            { question: "Quina eina es recomana per protegir-se en entorns molt sorollosos com concerts?", answers: [{text: "Taps per a les orelles", correct: true}, {text: "Auriculars normals", correct: false}, {text: "Posar-se la caputxa", correct: false}] },
+            { question: "Com ajuda l'educació a lluitar contra la contaminació acústica?", answers: [{text: "Creant consciència sobre els efectes negatius del soroll", correct: true}, {text: "Prohibint tots els instruments musicals", correct: false}, {text: "Apujant el preu dels altaveus", correct: false}] },
+            { question: "En quina situació la música amb lletra pot ser un perjudici?", answers: [{text: "Quan intentes llegir o escriure un text complicat", correct: true}, {text: "Mentre fas esport", correct: false}, {text: "Quan et dutxes", correct: false}] },
+            { question: "Quin tipus de música pot dificultar agafar el son?", answers: [{text: "Música ràpida, amb ritme fort i volum alt", correct: true}, {text: "Sons de la natura", correct: false}, {text: "Música clàssica suau", correct: false}] },
+            { question: "Per què molta gent escolta música mentre fa exercici?", answers: [{text: "Perquè augmenta la motivació i el rendiment", correct: true}, {text: "Perquè és obligatori als gimnasos", correct: false}, {text: "Per no sentir com respiren", correct: false}] },
+            { question: "Què és la 'rumiació' musical?", answers: [{text: "Quedar-se atrapat en pensaments negatius escoltant música trista", correct: true}, {text: "Analitzar la lletra d'una cançó", correct: false}, {text: "Taral·lejar una melodia sense parar", correct: false}] },
+            { question: "A part de baixar el volum, quina altra acció redueix la contaminació acústica a casa?", answers: [{text: "No fer obres o posar rentadores de nit", correct: true}, {text: "Tenir les finestres sempre obertes", correct: false}, {text: "Parlar per telèfon amb l'altaveu", correct: false}] },
+            { question: "Per què es recomana evitar tocar el clàxon innecessàriament?", answers: [{text: "Perquè genera contaminació acústica i estrès", correct: true}, {text: "Perquè gasta la bateria del cotxe", correct: false}, {text: "Perquè pot espantar els ocells", correct: false}] },
+            { question: "Com pot la música millorar les relacions socials?", answers: [{text: "Unint a la gent en concerts, balls o grups musicals", correct: true}, {text: "Fent que siguis més popular a classe", correct: false}, {text: "Aïllant-te amb els teus auriculars", correct: false}] },
+            { question: "Quina és una conseqüència de no fer servir taps a llocs amb soroll extrem?", answers: [{text: "Risc de patir danys auditius permanents com el Tinnitus", correct: true}, {text: "Mal de cap durant unes hores", correct: false}, {text: "No poder escoltar música l'endemà", correct: false}] }
+        ];
+        let availableQuestions = [];
+
+        // --- VARIABLES DEL JOC ---
+        let player, projectiles, enemies, particles, orbitals;
+        let score = 0, animationId, tipTimeout, shootCooldown = 500;
+        let gameActive = false, spawnRate = 1200, minSpawnRate = 200;
+        let scoreThreshold = 1000;
+        let autoShootInterval;
+        let bigShots = false, piercingShots = false, multiShot = false, fogOfWar = false, canShoot = true;
+
+        // --- INICIALITZACIÓ I REINICI ---
+        function init() {
+            player = new Player(canvas.width / 2, canvas.height / 2, 20, '#53dd6c');
+            projectiles = [], enemies = [], particles = [], orbitals = [];
+            score = 0, scoreEl.innerHTML = score;
+            gameActive = true, spawnRate = 1200, scoreThreshold = 1000, shootCooldown = 500;
+            bigShots = false, piercingShots = false, multiShot = false, fogOfWar = false, canShoot = true;
+            availableQuestions = [...questions];
+        }
+
+        // --- LÒGICA DEL QUIZ I RECOMPENSES ---
+        function triggerQuiz() {
+            gameActive = false;
+            clearInterval(autoShootInterval);
+            if (availableQuestions.length === 0) { availableQuestions = [...questions]; }
+            const questionIndex = Math.floor(Math.random() * availableQuestions.length);
+            const currentQuestion = availableQuestions[questionIndex];
+            availableQuestions.splice(questionIndex, 1);
+            questionText.textContent = currentQuestion.question;
+            const answerButtons = answersContainer.querySelectorAll('.answer-btn');
+            const shuffledAnswers = currentQuestion.answers.sort(() => Math.random() - 0.5);
+            answerButtons.forEach((button, index) => {
+                button.textContent = shuffledAnswers[index].text;
+                button.onclick = () => checkAnswer(shuffledAnswers[index].correct);
+            });
+            quizModal.style.display = 'flex';
+        }
+
+        function checkAnswer(isCorrect) {
+            quizModal.style.display = 'none';
+            if (isCorrect) {
+                // Seleccionar 3 boons aleatoris
+                boonContainer.innerHTML = ''; // Netejar opcions anteriors
+                const shuffledBoons = allBoons.sort(() => 0.5 - Math.random());
+                const selectedBoons = shuffledBoons.slice(0, 3);
+                
+                selectedBoons.forEach(boon => {
+                    const button = document.createElement('button');
+                    button.classList.add('boon-btn');
+                    button.textContent = boon.name;
+                    button.onclick = () => {
+                        boon.effect();
+                        showTip(`Potenciador: ${boon.name}!`);
+                        boonModal.style.display = 'none';
+                        resumeGame();
+                    };
+                    boonContainer.appendChild(button);
+                });
+
+                boonModal.style.display = 'flex';
+            } else {
+                triggerCurse();
+            }
+        }
+        
+        function triggerCurse() {
+            const randomCurse = allCurses[Math.floor(Math.random() * allCurses.length)];
+            curseText.textContent = randomCurse.name;
+            randomCurse.effect();
+            curseModal.style.display = 'flex';
+            showTip(`Maledicció: ${randomCurse.name}!`);
+            setTimeout(() => { curseModal.style.display = 'none'; resumeGame(); }, 3000);
+        }
+        
+        function resumeGame() {
+            gameActive = true;
+            animate();
+            startAutoShoot();
+            spawnEnemies();
+            increaseDifficulty();
+        }
+        
+        // --- SISTEMA D'ATAC AUTOMÀTIC ---
+        function startAutoShoot() {
+            clearInterval(autoShootInterval);
+            autoShootInterval = setInterval(() => {
+                if (!gameActive || enemies.length === 0 || !canShoot) return;
+                let closestEnemy = null;
+                let minDistance = Infinity;
+                enemies.forEach(enemy => {
+                    const dist = Math.hypot(player.x - enemy.x, player.y - enemy.y);
+                    if (dist < minDistance) { minDistance = dist; closestEnemy = enemy; }
+                });
+                
+                if (closestEnemy) {
+                    const angle = Math.atan2(closestEnemy.y - player.y, closestEnemy.x - player.x);
+                    const projectileCount = multiShot ? 3 : 1;
+                    const spread = 0.3;
+
+                    for (let i = 0; i < projectileCount; i++) {
+                         const currentAngle = angle + (i - Math.floor(projectileCount / 2)) * spread;
+                         const velocity = { x: Math.cos(currentAngle) * 6, y: Math.sin(currentAngle) * 6 };
+                         const p = new Projectile(player.x, player.y, bigShots ? 12 : 5, '#f72585', velocity);
+                         if (piercingShots) p.piercing = 3;
+                         projectiles.push(p);
+                    }
+                }
+            }, shootCooldown);
+        }
+
+        // --- GENERACIÓ D'ENEMICS I DIFICULTAT ---
+        function spawnEnemies() {
+            if (!gameActive) return;
+            const enemyTypes = [
+                { emoji: '🍔', color: '#e67e22', health: 1, speedMultiplier: 1.0, type: 'normal' },
+                { emoji: '📱', color: '#3498db', health: 1, speedMultiplier: 1.1, type: 'normal' },
+                { emoji: '🐌', color: '#786fa6', health: 3, speedMultiplier: 0.7, type: 'normal' },
+                { emoji: '🚗', color: '#f1c40f', health: 1, speedMultiplier: 1.5, type: 'normal' },
+                { emoji: '🗣️', color: '#9b59b6', health: 2, speedMultiplier: 1.0, type: 'erratic' },
+                { emoji: '❓', color: '#ecf0f1', health: 2, speedMultiplier: 0.9, type: 'splitter' },
+                { emoji: '🚧', color: '#c0392b', health: 8, speedMultiplier: 0.4, type: 'normal' }
+            ];
+            if (Math.random() < 0.1) { for (let i = 0; i < 5; i++) spawnSpecificEnemy({ emoji: '⏰', color: '#1abc9c', health: 1, speedMultiplier: 1.6, type: 'normal' });
+            } else { spawnSpecificEnemy(enemyTypes[Math.floor(Math.random() * enemyTypes.length)]); }
+            setTimeout(spawnEnemies, spawnRate);
+        }
+        
+        function spawnSpecificEnemy(enemyData) {
+            const radius = 10 + (enemyData.health * 3); let x, y;
+            if (Math.random() < 0.5) { x = Math.random() < 0.5 ? 0 - radius : canvas.width + radius; y = Math.random() * canvas.height;
+            } else { x = Math.random() * canvas.width; y = Math.random() < 0.5 ? 0 - radius : canvas.height + radius; }
+            const angle = Math.atan2(player.y - y, player.x - x);
+            const speed = (2 + (score / 7000)) * enemyData.speedMultiplier;
+            const velocity = { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed };
+            enemies.push(new Enemy(x, y, radius, enemyData.color, velocity, enemyData.emoji, enemyData.health, enemyData.type));
+        }
+
+        function increaseDifficulty() {
+            if (!gameActive) return;
+            if (spawnRate > minSpawnRate) { spawnRate *= 0.97; }
+            setTimeout(increaseDifficulty, 3000);
+        }
+        
+        function createExplosion(enemy) {
+             for (let i = 0; i < enemy.radius * 2; i++) {
+                particles.push(new Particle(enemy.x, enemy.y, Math.random() * 2, enemy.color, { x: (Math.random() - 0.5) * (Math.random() * 8), y: (Math.random() - 0.5) * (Math.random() * 8) }));
+             }
+        }
+
+        // --- BUCLE PRINCIPAL D'ANIMACIÓ ---
+        function animate() {
+            if (!gameActive) return;
+            animationId = requestAnimationFrame(animate);
+            ctx.fillStyle = fogOfWar ? 'rgba(0, 0, 0, 0.25)' : 'rgba(0, 0, 0, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            if(fogOfWar) {
+                ctx.save();
+                const gradient = ctx.createRadialGradient(player.x, player.y, 100, player.x, player.y, 300);
+                gradient.addColorStop(0, 'rgba(0,0,0,0)');
+                gradient.addColorStop(1, 'rgba(0,0,0,1)');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0,0,canvas.width, canvas.height);
+                ctx.restore();
+            }
+
+            player.update();
+            orbitals.forEach(o => o.update());
+            particles.forEach((p, i) => { if (p.alpha <= 0) particles.splice(i, 1); else p.update(); });
+            projectiles.forEach((p, i) => { p.update(); if (p.x < 0 || p.x > canvas.width || p.y < 0 || p.y > canvas.height) projectiles.splice(i, 1); });
+
+            enemies.forEach((enemy, enemyIndex) => {
+                enemy.update();
+                const distPlayerEnemy = Math.hypot(player.x - enemy.x, player.y - enemy.y);
+                if (distPlayerEnemy - enemy.radius - player.radius < 1 && !player.shield) {
+                    gameActive = false; cancelAnimationFrame(animationId); clearInterval(autoShootInterval);
+                    modalTitle.textContent = 'Has perdut el focus!';
+                    modalScoreEl.innerHTML = score;
+                    modalEl.style.display = 'flex';
+                }
+                orbitals.forEach(orbital => {
+                    const distOrbitalEnemy = Math.hypot( (player.x + Math.cos(orbital.angle) * 60) - enemy.x, (player.y + Math.sin(orbital.angle) * 60) - enemy.y);
+                    if (distOrbitalEnemy - enemy.radius - orbital.radius < 1) {
+                         enemy.health -= 0.1; // L'orbital fa dany constant
+                         if (enemy.health <= 0) { createExplosion(enemy); setTimeout(() => { enemies.splice(enemyIndex, 1); }, 0); score += 100 * enemy.maxHealth; scoreEl.innerHTML = score; }
+                    }
+                });
+                projectiles.forEach((projectile, projectileIndex) => {
+                    const dist = Math.hypot(projectile.x - enemy.x, projectile.y - enemy.y);
+                    if (dist - enemy.radius - projectile.radius < 1) {
+                        projectile.piercing -= 1;
+                        if (projectile.piercing <= 0) setTimeout(() => { projectiles.splice(projectileIndex, 1); }, 0);
+                        
+                        enemy.health -= 1;
+                        gsap.to(enemy, { radius: enemy.radius + 2, duration: 0.05, yoyo: true, repeat: 1 });
+                        if (enemy.type === 'splitter' && enemy.health > 0) {
+                            spawnSpecificEnemy({ emoji: '❔', color: '#bdc3c7', health: 1, speedMultiplier: 1.2, type: 'normal' });
+                        }
+                        if (enemy.health <= 0) {
+                            createExplosion(enemy);
+                            setTimeout(() => { enemies.splice(enemyIndex, 1); }, 0);
+                            score += 100 * enemy.maxHealth;
+                            scoreEl.innerHTML = score;
+                            if (score >= scoreThreshold) { scoreThreshold += 1000; triggerQuiz(); }
+                        }
+                    }
+                });
+            });
+        }
+
+        // --- GESTIÓ D'EVENTS ---
+        const mouse = { x: canvas.width / 2, y: canvas.height / 2, inverted: false };
+        window.addEventListener('mousemove', (event) => {
+            const rect = canvas.getBoundingClientRect();
+            if (mouse.inverted) {
+                mouse.x = canvas.width - (event.clientX - rect.left); 
+                mouse.y = canvas.height - (event.clientY - rect.top);
+            } else {
+                mouse.x = event.clientX - rect.left; 
+                mouse.y = event.clientY - rect.top;
+            }
+        });
+        buttonEl.addEventListener('click', () => {
+            init(); animate(); spawnEnemies(); increaseDifficulty(); startAutoShoot();
+            modalEl.style.display = 'none';
+        });
+        function showTip(message) { clearTimeout(tipTimeout); tipEl.textContent = message; tipEl.style.opacity = 1; tipTimeout = setTimeout(() => { tipEl.style.opacity = 0; }, 3000); }
+        
+        const gsapScript = document.createElement('script');
+        gsapScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/gsap/3.9.1/gsap.min.js';
+        document.head.appendChild(gsapScript);
+        
+        modalEl.style.display = 'flex';
+    </script>
+</body>
+</html>
+
